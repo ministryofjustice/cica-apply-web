@@ -3,50 +3,102 @@ ignore:
   SNYK-DEBIAN13-ZLIB-22249554:
     - '*':
         reason: >
-          zlib1g, introduced by the Node base image via dpkg/apt — a base-OS
-          package, not an application dependency. CVE-2026-76844 is an
-          out-of-bounds write in zlib's gz_write() after an underlying
-          write() failure; it is only reachable through the gzip file-writing
-          API (gzwrite/gzprintf on a gzFile), which this application does not
-          use. A Debian 13 (trixie) fix exists
-          (1:1.3.dfsg+really1.3.1-1+deb13u1), so the real resolution is a
-          base-image bump that pulls the patched zlib1g, not a point fix in
-          this repo. Accepted pending the next base-image bump; recheck then.
-          Re-verified 2026-11-09 on disclosure: base-OS package, gzip write
-          path unused by the app; premise holds.
-          Re-verified 2026-11-18: still no trixie fix; premise holds.
-        expires: '2026-11-30T00:00:00.000Z'
+          Temporarily accepted pending remediation in the base image.
+          Snyk reports a Debian 13 fix; investigate updating zlib1g.
+        expires: '2027-01-09T00:00:00.000Z'
   SNYK-DEBIAN13-ZLIB-19520500:
     - '*':
         reason: >
-          zlib1g, introduced by the Node base image via
-          dpkg/apt — a base-OS package, not an application dependency. No
-          fix published for Debian 13 (trixie) yet; base-image upgrade
-          recommendations (e.g. alpine) are a separate, bigger migration and
-          not being done as a point fix. Accepted pending upstream Debian
-          patch or a deliberate base-image migration. Recheck on base-image
-          bump.
-          Re-verified 2026-11-18: still no trixie fix; premise holds.
-        expires: '2026-11-30T00:00:00.000Z'
+          Temporarily accepted pending remediation in the base image.
+          Snyk reports a Debian 13 fix; investigate updating zlib1g.
+        expires: '2027-01-09T00:00:00.000Z'
   SNYK-DEBIAN13-ATTR-17678182:
     - '*':
         reason: >
-          libattr1, introduced by the Node base image via
-          coreutils/adduser — a base-OS package, not an application
-          dependency. No fix published for
-          Debian 13 (trixie); base-image upgrade recommendations do not
-          resolve it. Accepted pending upstream Debian patch or a base-image
-          migration. Recheck on base-image bump.
-          Re-verified 2026-11-18: still no trixie fix; premise holds.
-        expires: '2026-11-30T00:00:00.000Z'
+          Temporarily accepted pending investigation of remediation for
+          libattr1 in the base image; the scan did not list a fixed version.
+        expires: '2027-01-09T00:00:00.000Z'
   SNYK-DEBIAN13-ACL-17677866:
     - '*':
         reason: >
-          libacl1, introduced by the Node base image via
-          coreutils/sed/adduser/dpkg — a base-OS package, not an
-          application dependency. No fix published
-          for Debian 13 (trixie); base-image upgrade recommendations do not
-          resolve it. Accepted pending upstream Debian patch or a base-image
-          migration. Recheck on base-image bump.
-          Re-verified 2026-11-18: still no trixie fix; premise holds.
-        expires: '2026-11-30T00:00:00.000Z'
+          Temporarily accepted pending investigation of remediation for
+          libacl1 in the base image; the scan did not list a fixed version.
+        expires: '2027-01-09T00:00:00.000Z'
+  SNYK-UPSTREAM-NODE-24179085:
+    - '*':
+        reason: >
+          Temporarily accepted pending a Node 24.24.0 base image or other
+          remediation. The tested Node 24 image contains version 24.23.0.
+        expires: '2027-01-09T00:00:00.000Z'
+  SNYK-UPSTREAM-NODE-24179105:
+    - '*':
+        reason: >
+          Temporarily accepted pending a Node 24.24.0 base image or other
+          remediation. The tested Node 24 image contains version 24.23.0.
+        expires: '2027-01-09T00:00:00.000Z'
+  SNYK-UPSTREAM-NODE-24179110:
+    - '*':
+        reason: >
+          Temporarily accepted pending a Node 24.24.0 base image or other
+          remediation. The tested Node 24 image contains version 24.23.0.
+        expires: '2027-01-09T00:00:00.000Z'
+  SNYK-UPSTREAM-NODE-24179114:
+    - '*':
+        reason: >
+          Temporarily accepted pending a Node 24.24.0 base image or other
+          remediation. The tested Node 24 image contains version 24.23.0.
+        expires: '2027-01-09T00:00:00.000Z'
+  SNYK-UPSTREAM-NODE-24179117:
+    - '*':
+        reason: >
+          Temporarily accepted pending a Node 24.24.0 base image or other
+          remediation. The tested Node 24 image contains version 24.23.0.
+        expires: '2027-01-09T00:00:00.000Z'
+  SNYK-UPSTREAM-NODE-24179120:
+    - '*':
+        reason: >
+          Temporarily accepted pending a Node 24.24.0 base image or other
+          remediation. The tested Node 24 image contains version 24.23.0.
+        expires: '2027-01-09T00:00:00.000Z'
+  SNYK-UPSTREAM-NODE-24179136:
+    - '*':
+        reason: >
+          Temporarily accepted pending a Node 24.24.0 base image or other
+          remediation. The tested Node 24 image contains version 24.23.0.
+        expires: '2027-01-09T00:00:00.000Z'
+  SNYK-UPSTREAM-NODE-24179139:
+    - '*':
+        reason: >
+          Temporarily accepted pending a Node 24.24.0 base image or other
+          remediation. The tested Node 24 image contains version 24.23.0.
+        expires: '2027-01-09T00:00:00.000Z'
+  SNYK-UPSTREAM-NODE-24179148:
+    - '*':
+        reason: >
+          Temporarily accepted pending a Node 24.24.0 base image or other
+          remediation. The tested Node 24 image contains version 24.23.0.
+        expires: '2027-01-09T00:00:00.000Z'
+  SNYK-UPSTREAM-NODE-24179673:
+    - '*':
+        reason: >
+          Temporarily accepted pending a Node 24.24.0 base image or other
+          remediation. The tested Node 24 image contains version 24.23.0.
+        expires: '2027-01-09T00:00:00.000Z'
+  SNYK-UPSTREAM-NODE-24179675:
+    - '*':
+        reason: >
+          Temporarily accepted pending a Node 24.24.0 base image or other
+          remediation. The tested Node 24 image contains version 24.23.0.
+        expires: '2027-01-09T00:00:00.000Z'
+  SNYK-UPSTREAM-NODE-24179679:
+    - '*':
+        reason: >
+          Temporarily accepted pending a Node 24.24.0 base image or other
+          remediation. The tested Node 24 image contains version 24.23.0.
+        expires: '2027-01-09T00:00:00.000Z'
+  SNYK-UPSTREAM-NODE-24179682:
+    - '*':
+        reason: >
+          Temporarily accepted pending a Node 24.24.0 base image or other
+          remediation. The tested Node 24 image contains version 24.23.0.
+        expires: '2027-01-09T00:00:00.000Z'
