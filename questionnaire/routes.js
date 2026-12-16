@@ -12,6 +12,26 @@ const createTemplateEngineService = require('../templateEngine');
 const getOwnerOrigin = require('./utils/getOwnerOrigin');
 const isValidExternalId = require('./utils/isValidExternalId');
 const getFeatureFlagsOptionsFromCookies = require('./utils/getFeatureFlagsOptions');
+const {updateApplicationEmail} = require('../account/utils/oneLoginEmail');
+
+async function syncOneLoginEmail(req, questionnaireService, questionnaireId) {
+    // Account authentication can include non-One Login sessions without OIDC userinfo.
+    if (req.oidc?.isAuthenticated()) {
+        return updateApplicationEmail(req.oidc, questionnaireService, questionnaireId, req.session);
+    }
+    return undefined;
+}
+
+function handleStartOrResumeError(err, req, res, next, resumeAfterSignIn) {
+    if (err.name === 'OneLoginEmailReauthenticationRequired') {
+        Object.assign(req.session, resumeAfterSignIn);
+        return res.redirect('/account/auth');
+    }
+    if (err.name === 'OneLoginEmailError') {
+        return next(err);
+    }
+    return res.status(err.statusCode || 404).render('404.njk', {sectionId: 'page-not-found'});
+}
 
 const router = express.Router();
 
@@ -110,7 +130,8 @@ router
         }
     });
 
-router.route('/start').get(async (req, res) => {
+router.route('/start').get(async (req, res, next) => {
+    let returnToAfterSignIn;
     try {
         const accountService = createAccountService(req.session);
         const isAuthenticated = accountService.isAuthenticated(req);
@@ -131,13 +152,16 @@ router.route('/start').get(async (req, res) => {
         );
         req.session.questionnaireId = response.body.data.attributes.id;
         req.session.externalId = externalId;
-        res.redirect(`/apply/${initialSection}?utm_source=${origin}`);
+        returnToAfterSignIn = `/apply/${initialSection}`;
+        await syncOneLoginEmail(req, questionnaireService, req.session.questionnaireId);
+        return res.redirect(`${returnToAfterSignIn}?utm_source=${origin}`);
     } catch (err) {
-        res.status(err.statusCode || 404).render('404.njk', {sectionId: 'page-not-found'});
+        return handleStartOrResumeError(err, req, res, next, {referrer: returnToAfterSignIn});
     }
 });
 
-router.get('/resume/:questionnaireId', async (req, res) => {
+router.get('/resume/:questionnaireId', async (req, res, next) => {
+    let resumeAfterSignIn;
     try {
         const accountService = createAccountService(req.session);
         const questionnaireService = createQuestionnaireService({
@@ -183,15 +207,27 @@ router.get('/resume/:questionnaireId', async (req, res) => {
 
         // switch session info and redirect if valid.
         if (resumableQuestionnaireCurrentSectionId) {
+            resumeAfterSignIn = {
+                questionnaireId: resumableQuestionnaireId,
+                externalId: resumableQuestionnaireExternalId,
+                referrer: `/apply/${formHelper.removeSectionIdPrefix(
+                    resumableQuestionnaireCurrentSectionId
+                )}`
+            };
+            const contactPreferenceReview = await syncOneLoginEmail(
+                req,
+                questionnaireService,
+                resumableQuestionnaireId
+            );
             req.session.questionnaireId = resumableQuestionnaireId;
             req.session.externalId = resumableQuestionnaireExternalId;
             redirectUrl = `${redirectUrl}/${formHelper.removeSectionIdPrefix(
-                resumableQuestionnaireCurrentSectionId
+                contactPreferenceReview || resumableQuestionnaireCurrentSectionId
             )}`;
         }
         return res.redirect(redirectUrl);
     } catch (err) {
-        return res.status(err.statusCode || 404).render('404.njk', {sectionId: 'page-not-found'});
+        return handleStartOrResumeError(err, req, res, next, resumeAfterSignIn);
     }
 });
 
@@ -252,7 +288,6 @@ router
             }
 
             req.session.referrer = req.originalUrl;
-
             const html = formHelper.getSectionHtml(
                 response.body,
                 res.locals.csrfToken,

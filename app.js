@@ -92,7 +92,7 @@ const oidcAuth = auth({
     },
     authorizationParams: {
         response_type: 'code',
-        scope: 'openid'
+        scope: 'openid email'
     },
     routes: {
         // alternative is described here:
@@ -107,6 +107,7 @@ const oidcAuth = auth({
     afterCallback: async (req, res, session) => {
         return {
             ...session,
+            oneLoginUserInfo: null,
             questionnaireId: req.session.questionnaireId,
             ownerId: req.session.ownerId,
             sessionCorrelationId: createSessionCorrelationId()
