@@ -31,6 +31,10 @@
 
     <p class="govuk-body">If you do not submit the application by its expiry date, it will be deleted and you'll need to start a new application.</p>
 
+    {% if contactPreferenceChanged %}
+    <p class="govuk-body">Your preferred contact method has changed to email because you signed in with GOV.UK One Login. You can review your email address on the next page.</p>
+    {% endif %}
+
     {{ govukButton({
         text: "Continue",
         href: nextPageUrl
