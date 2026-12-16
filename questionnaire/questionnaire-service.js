@@ -32,6 +32,7 @@ function questionnaireService(options = {}) {
                         external: {
                             id: options.externalId
                         },
+                        oneLoginEmailEligible: true,
                         templateVersion:
                             options.featureFlags?.templateVersion ||
                             defaultTemplateValues.templateVersion

@@ -8,27 +8,47 @@ const {getDashboardURI} = require('./utils/getActionURIs');
 const createAccountService = require('./account-service');
 const createQuestionnaireService = require('../questionnaire/questionnaire-service');
 const getQuestionnaireIdInSession = require('../questionnaire/utils/getQuestionnaireIdInSession');
+const {removeSectionIdPrefix} = require('../questionnaire/form-helper');
 const createDashboardService = require('../dashboard/dashboard-service');
 const getSignInReturnTo = require('./utils/getSignInReturnToURI');
+const {
+    emailServiceError,
+    getApplicationEmailMetadata,
+    getContactPreferenceReview,
+    buildOwnerAnswers
+} = require('./utils/oneLoginEmail');
 
 const router = express.Router();
 
 router.get('/sign-in/success', requiresAuth(), async (req, res, next) => {
     try {
+        const questionnaireId = getQuestionnaireIdInSession(req.session);
+        if (!questionnaireId) {
+            return res.redirect(getDashboardURI(true));
+        }
         const templateEngineService = createTemplateEngineService();
         const accountService = createAccountService(req.session);
         const {render} = templateEngineService;
-
-        const questionnaireId = getQuestionnaireIdInSession(req.session);
-        const questionnaireServiceUnauthenticated = createQuestionnaireService({
+        const questionnaireServicePreviousOwner = createQuestionnaireService({
             ownerId: accountService.getOwnerId()
         });
-        if (questionnaireId) {
-            await questionnaireServiceUnauthenticated.postSection(questionnaireId, 'owner', {
-                'owner-id': req.oidc.user.sub,
-                'is-authenticated': true
-            });
+        const metadata = await getApplicationEmailMetadata(
+            questionnaireServicePreviousOwner,
+            questionnaireId
+        );
+        const owner = await buildOwnerAnswers(req.oidc, req.session, metadata);
+        const ownerResponse = await questionnaireServicePreviousOwner.postSection(
+            questionnaireId,
+            'owner',
+            owner
+        );
+        if (ownerResponse?.statusCode !== 201) {
+            throw emailServiceError('Unable to update application owner');
         }
+        const contactPreferenceReview = getContactPreferenceReview(ownerResponse);
+        const contactPreferenceChanged = Boolean(
+            contactPreferenceReview && owner['one-login-verified-email']
+        );
 
         const questionnaireServiceAuthenticated = createQuestionnaireService({
             ownerId: req.oidc.user.sub
@@ -48,8 +68,13 @@ router.get('/sign-in/success', requiresAuth(), async (req, res, next) => {
 
         accountService.setOwnerId(req.oidc.user.sub);
         const html = render('authentication-success.njk', {
-            nextPageUrl: getValidReferrerOrDefault(req?.session?.referrer),
+            nextPageUrl: contactPreferenceReview
+                ? getValidReferrerOrDefault(
+                      `/apply/${removeSectionIdPrefix(contactPreferenceReview)}`
+                  )
+                : getValidReferrerOrDefault(req?.session?.referrer),
             expiryDate,
+            contactPreferenceChanged,
             isAuthenticated: accountService.isAuthenticated(req),
             cspNonce: res.locals.cspNonce,
             userId: accountService.getOwnerId(req),
@@ -58,8 +83,14 @@ router.get('/sign-in/success', requiresAuth(), async (req, res, next) => {
         });
         return res.send(html);
     } catch (err) {
-        res.status(err.statusCode || 404).render('404.njk', {sectionId: 'page-not-found'});
-        return next(err);
+        if (
+            err.name === 'OneLoginEmailError' ||
+            err.name === 'OneLoginEmailReauthenticationRequired'
+        ) {
+            return next(err);
+        }
+        req.log.error({err}, 'Unable to complete sign-in');
+        return res.status(err.statusCode || 404).render('404.njk', {sectionId: 'page-not-found'});
     }
 });
 
