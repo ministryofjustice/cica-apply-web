@@ -13,9 +13,10 @@ const validPostResponse = {valid: true};
 describe('Questionnaire service', () => {
     describe('createQuestionnaire', () => {
         it('Should create a new questionnaire', async () => {
+            const post = jest.fn(() => createQuestionnaire);
             jest.doMock('../questionnaire/request-service', () =>
                 jest.fn(() => ({
-                    post: () => createQuestionnaire
+                    post
                 }))
             );
             jest.resetModules();
@@ -24,6 +25,7 @@ describe('Questionnaire service', () => {
             const response = await questionnaireService.createQuestionnaire();
 
             expect(response).toEqual(createQuestionnaire);
+            expect(post.mock.calls[0][0].json.data.attributes.oneLoginEmailEligible).toBe(true);
         });
     });
     describe('getSection', () => {
